@@ -1,3 +1,11 @@
+#define _DEFAULT_SOURCE
+#define _POSIX_C_SOURCE 200809L
+
+
+
+
+
+
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
@@ -611,7 +619,7 @@ void print_long_info(const FileItem * item, const PrintWidths * widths)
     const char * group_name;
 
     make_mode_string(item->info.st_mode, mode_text);
-    make_time_String(item->info.st_mtime, time_text);
+    make_time_string(item->info.st_mtime, time_text);
 
     user_name = get_user_name(item->info.st_uid, user_buffer);
     group_name = get_group_name(item->info.st_gid, group_buffer);
@@ -884,7 +892,9 @@ int parse_options(int argc, char ** argv, Options * options, int * first_path)
 
             else
             {
+                fprintf(stderr, "myls：不支持的选项 -- '%c'\n", option);
 
+                return 0;
             }
 
             char_index++;

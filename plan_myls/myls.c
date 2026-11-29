@@ -1,3 +1,11 @@
+#define _DEFAULT_SOURCE
+#define _POSIX_C_SOURCE 200809L
+
+
+
+
+
+
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
@@ -611,14 +619,14 @@ void print_long_info(const FileItem * item, const PrintWidths * widths)
     const char * group_name;
 
     make_mode_string(item->info.st_mode, mode_text);
-    make_time_String(item->info.st_mtime, time_text);
+    make_time_string(item->info.st_mtime, time_text);
 
     user_name = get_user_name(item->info.st_uid, user_buffer);
     group_name = get_group_name(item->info.st_gid, group_buffer);
 
-    printf("%s %*d ", mode_text, widths->link_width, item->info.st_nlink);
+    printf("%s %*ld ", mode_text, widths->link_width, item->info.st_nlink);
     printf("%-*s %-*s ", widths->user_width, user_name, widths->group_width, group_name);
-    printf("%*d %s ", widths->size_width, item->info.st_size, time_text);
+    printf("%*ld %s ", widths->size_width, item->info.st_size, time_text);
 
     return;
 }
@@ -664,12 +672,12 @@ void print_item(const FileItem * item, const Options * options, const PrintWidth
 {
     if (options->show_inode)
     {
-        printf("%*d ", widths->inode_width, item->info.st_ino);
+        printf("%*ld ", widths->inode_width, item->info.st_ino);
     }
 
     if (options->show_blocks)
     {
-        printf("%*d ", widths->block_width, item->info.st_blocks / 2);
+        printf("%*ld ", widths->block_width, item->info.st_blocks / 2);
     }
 
     if (options->long_format)
@@ -819,21 +827,7 @@ int parse_options(int argc, char ** argv, Options * options, int * first_path)
 {
     int argv_index = 1;      //第1个命令行参数是程序名, 所以需要从第2个命令行参数开始解析, 其索引为1
 
-    //为解析命令行参数的两个条件设定两个标记
-    int flag_a = 0;
-    int flag_b = 0;
-
-    if (argv_index < argc)      //确认至少有两个命令行参数, 否则就是最简单的无参数的ls命令；若正常解析, 则保证在argv_index的值达到argc后停止解析（不再存在对应的命令行参数）
-    {
-        flag_a = 1;
-    }
-
-    if (argv[argv_index][0] == '-' && argv[argv_index][1] != '\0')      //确认正在解析的命令行参数是以-开头的, 且不是单独的-
-    {
-        flag_b = 1;
-    }
-
-    while (flag_a && flag_b)
+    while (argv_index < argc && argv[argv_index][0] == '-' && argv[argv_index][1] != '\0') 
     {
         if (strcmp(argv[argv_index], "--") == 0)      //--表示选项已经结束, 接下来的命令行参数是文件名
         {
@@ -884,27 +878,15 @@ int parse_options(int argc, char ** argv, Options * options, int * first_path)
 
             else
             {
+                fprintf(stderr, "myls：不支持的选项 -- '%c'\n", option);
 
+                return 0;
             }
 
             char_index++;
         }
 
         argv_index++;
-
-        flag_a = 0;
-        flag_b = 0;
-
-        if (argv_index < argc)      //保证在argv_index的值达到argc后停止解析（不再存在对应的命令行参数）
-        {
-            flag_a = 1;
-        }
-
-
-        if (argv[argv_index][0] == '-' && argv[argv_index][1] != '\0')      //确认正在解析的命令行参数是以-开头的, 且不是单独的-
-        {
-            flag_b = 1;
-        }
     }
     
     //此时索引可能无对应的命令行参数, 也可能对应的命令行参数为一个路径
@@ -960,5 +942,3 @@ int main(int argc, char ** argv)
 
     return exit_status;
 }
-
-
