@@ -619,6 +619,35 @@ void print_long_info(const FileItem * item, const PrintWidths * widths)
 //定义函数print_item：打印输出一项
 void print_item(const FileItem * item, const Options * options, const PrintWidths * widths)
 {
+    if (options->show_inode)
+    {
+        printf("%*d ", widths->inode_width, item->info.st_ino);
+    }
+
+    if (options->show_blocks)
+    {
+        printf("%*d ", widths->block_width, item->info.st_blocks / 2);
+    }
+
+    if (options->long_format)
+    {
+        print_long_info(item, widths);
+    }
+
+    if (options->long_format && S_ISLINK(item->info.st_mode))
+    {
+        char target[PATH_MAX + 1];       //保存链接指向的路径
+
+        ssize_t length = readlink(item->path, target, PATH_MAX);
+
+        if (length >= 0)
+        {
+            target[length] = '\0';
+            printf(" -> %s", target);
+        }
+    }
+
+    printf("\n");       //打印输出每个文件后记得换行
 
     return;
 }
