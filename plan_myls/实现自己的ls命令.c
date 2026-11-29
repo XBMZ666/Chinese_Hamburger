@@ -338,9 +338,11 @@ void sort_items(FileList * list, const Options * options)
 
         if (!change)
         {
-            break;
+            return;
         }
     }
+
+    return;
 }
 
 
@@ -677,7 +679,7 @@ void print_item(const FileItem * item, const Options * options, const PrintWidth
 
     print_colored_name(item);
 
-    if (options->long_format && S_ISLINK(item->info.st_mode))
+    if (options->long_format && S_ISLNK(item->info.st_mode))
     {
         char target[PATH_MAX + 1];       //保存链接指向的路径
 
@@ -723,6 +725,45 @@ void list_directory(const char * path, const Options * options)
 {
     FileList list = {NULL, 0, 0};
 
+    int total_blocks = 0;
+
+    if (!read_directory(path, options->show_all, &list))
+    {
+        return;
+    }
+
+    sort_items(&list, options);
+
+    for (int index = 0; index < list.count; index++)
+    {
+        total_blocks += list.items[index].info.st_blocks / 2;
+    }
+
+    if (options->long_format || options->show_blocks)
+    {
+        printf("total %d\n", total_blocks);
+    }
+
+    print_items(&list, options);
+
+    if (options->recursive)
+    {
+        //进入子目录
+        for (int index = 0; index < list.count; index++)
+        {
+            FileItem * item;
+            item = &(list.items[index]);
+
+            if (S_ISDIR(item->info.st_mode) && strcmp(item->name, ".") != 0 && strcmp(item->name, "..") != 0)
+            {
+                printf("\n%s:\n", item->path);
+                list_directory(item->path, options);
+            }
+        }
+    }
+
+    free_list(&list);
+
     return;
 }
 
@@ -734,6 +775,37 @@ void list_directory(const char * path, const Options * options)
 //定义函数processs_path：处理一个命令行路径
 int process_path(const char * path, const Options * options, int show_heading)
 {
+    struct stat info;
+
+    if (lstat(path, &info) == -1)
+    {
+        fprintf(stderr, "myls：无法访问 '%s'： %s\n！", path, strerror(errno));
+        
+        return 0;
+    }
+
+    if (S_ISDIR(info.st_mode))
+    {
+        if (show_heading)
+        {
+            printf("%s:\n", path);
+        }
+
+        list_directory(path, options);
+    }
+
+    else
+    {
+        FileList single = {NULL, 0, 0};
+
+        if (add_item(&single, "", path))
+        {
+            print_items(&single, options);
+        }
+
+        free_list(&single);
+    }
+
     return 1;
 }
 
@@ -848,15 +920,45 @@ int parse_options(int argc, char ** argv, Options * options, int * first_path)
 
 int main(int argc, char ** argv)
 {
-    Options opt = {0, 0, 0, 0, 0, 0, 0};
+    Options options = {0, 0, 0, 0, 0, 0, 0};
 
     int first_path = 1;
 
-    parse_options(argc, argv, &opt, &first_path);
+    int path_count = 0;       //命令行中实际路径的个数
 
-    printf("%d %d %d", opt.show_all, opt.recursive, opt.show_inode);
+    int exit_status = 0;       //记录程序最终退出状态, 默认0为成功
 
-    return 0;
+    if (!parse_options(argc, argv, &options, &first_path))
+    {
+        return 1;
+    }
+
+    path_count = argc - first_path;
+
+    if (path_count == 0)
+    {
+        if (!process_path(".", &options, options.recursive))
+        {
+            exit_status = 1;
+        }
+
+        return exit_status;
+    }
+
+    for (int index = first_path; index < argc; index++)
+    {
+        if (index > first_path)
+        {
+            printf("\n");
+        }
+
+        if (!process_path(argv[index], &options, path_count > 1 || options.recursive))
+        {
+            exit_status = 1;
+        }
+    }
+
+    return exit_status;
 }
 
 
