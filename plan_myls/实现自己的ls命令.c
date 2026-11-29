@@ -16,6 +16,16 @@
 
 
 
+#define COLOR_RESET "\033[0m"
+#define COLOR_DIR "\033[1;34m"
+#define COLOR_LINK "\033[36m"
+#define COLOR_EXEC "\033[32m"
+
+
+
+
+
+
 //定义结构体类型Options：用于存储自定义ls命令的参数设置状态
 //1表示设置, 0表示未设置
 typedef struct
@@ -616,6 +626,37 @@ void print_long_info(const FileItem * item, const PrintWidths * widths)
 
 
 
+//定义函数print_colored_name：控制输出内容的颜色
+void print_colored_name(const FileItem * item)
+{
+    const char * color = COLOR_RESET;
+
+    if (S_ISDIR(item->info.st_mode))
+    {
+        color = COLOR_DIR;
+    }
+
+    else if (S_ISLNK(item->info.st_mode))
+    {
+        color = COLOR_LINK;
+    }
+
+    else if (item->info.st_mode & S_IXUSR)
+    {
+        color = COLOR_EXEC;
+    }
+
+    printf("%s%s%s", color, item->name, COLOR_RESET);
+    //最后重置颜色, 避免干扰其他打印输出的颜色显示
+
+    return;
+}
+
+
+
+
+
+
 //定义函数print_item：打印输出一项
 void print_item(const FileItem * item, const Options * options, const PrintWidths * widths)
 {
@@ -633,6 +674,8 @@ void print_item(const FileItem * item, const Options * options, const PrintWidth
     {
         print_long_info(item, widths);
     }
+
+    print_colored_name(item);
 
     if (options->long_format && S_ISLINK(item->info.st_mode))
     {
@@ -660,8 +703,38 @@ void print_item(const FileItem * item, const Options * options, const PrintWidth
 //定义函数print_items：打印输出整个文件列表
 void print_items(const FileList * list, const Options * options)
 {
-    
+    PrintWidths widths = calculate_widths(list);
+
+    for (int index = 0; index < list->count; index++)
+    {
+        print_item(&list->items[index], options, &widths);
+    }
+
     return;
+}
+
+
+
+
+
+
+//定义函数list_directory：显示目录、按需递归处理子目录
+void list_directory(const char * path, const Options * options)
+{
+    FileList list = {NULL, 0, 0};
+
+    return;
+}
+
+
+
+
+
+
+//定义函数processs_path：处理一个命令行路径
+int process_path(const char * path, const Options * options, int show_heading)
+{
+    return 1;
 }
 
 
