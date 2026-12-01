@@ -26,5 +26,7 @@ int main()
 
     cout << "sss：" << sss << endl;
 
+    cout << "the length = " << sss.length() << endl;       //对象.方法()
+
     return 0;
 }
